@@ -144,7 +144,59 @@ def marathon_plan(shows, size):
                 spots.append((row_number, first_seat))
         return spots
     
-    #To-do - find best spot for the group across all shows
+    def spot_distance(chart, spot): # calculates distance of a spot from center of the chart
+        row_number, first_seat = spot
+        row = chart[row_number - 1]
+        last_seat = first_seat + size - 1
+        middle_row = (len(chart) + 1) / 2
+        middle_seat = (len(row) + 1) / 2
+        group_middle = (first_seat + last_seat) / 2
+        return abs(row_number - middle_row) + abs(group_middle - middle_seat)
+    if not shows:
+        return []
+    spots_by_show = []
+    for time, chart in shows: # find valid spots for each show
+        spots = valid_spots(chart)
+        if not spots:
+            return None
+        spots_by_show.append(spots)
+    plans = {}
+    first_chart = shows[0][1]
+    for spot in spots_by_show[0]: # first show's spots
+        plans[spot] = {
+            "moves": 0,
+            "distance": spot_distance(first_chart, spot),
+            "path": [spot],
+        }
+    for show_number in range(1, len(shows)): # remaining shows
+        chart = shows[show_number][1]
+        next_plans = {}
+        for spot in spots_by_show[show_number]: # valid spots for current show
+            best_plan = None
+            for previous_spot, previous_plan in plans.items(): #previous show plans iteration
+                moves = previous_plan["moves"]
+                if spot != previous_spot: # moves if spot changed
+                    moves += 1
+                distance = previous_plan["distance"] + spot_distance(chart, spot) # distance from center
+                path = previous_plan["path"] + [spot]
+                plan = {"moves": moves, "distance": distance, "path": path}
+                if best_plan is None:
+                    best_plan = plan
+                elif plan["moves"] < best_plan["moves"]:
+                    best_plan = plan
+                elif plan["moves"] == best_plan["moves"] and plan["distance"] < best_plan["distance"]:
+                    best_plan = plan
+            next_plans[spot] = best_plan
+        plans = next_plans
+    best_plan = None
+    for plan in plans.values(): # finds best plan across the final show's spots
+        if best_plan is None: #make best plan 
+            best_plan = plan
+        elif plan["moves"] < best_plan["moves"]: # prefer plans with fewer moves
+            best_plan = plan
+        elif plan["moves"] == best_plan["moves"] and plan["distance"] < best_plan["distance"]: # prefer plans with shorter distance if moves are same
+            best_plan = plan
+    return best_plan["path"] 
 
 
 if __name__ == "__main__":
