@@ -74,13 +74,77 @@ def best_spot(chart, size):
 # Run a night of bookings and cancellations.
 # Returns (final_chart, seated, waitlist).
 def run_night(chart, events):
-    #To-Do
+    current_chart = [list(row) for row in chart]
+    seated = {}
+    group_sizes = {}
+    waitlist = []
+    
+    def chart_as_strings(): 
+        return ["".join(row) for row in current_chart] # copies the current chart
+   
+    def seat_group(name, size, spot): # Seats a group using best_spot
+        row_number, first_seat = spot
+        row = current_chart[row_number - 1]
+        for seat_number in range(first_seat, first_seat + size):
+            row[seat_number - 1] = "X" #makrs booked seats as X
+        seated[name] = spot # records the group's seating spot
+        group_sizes[name] = size
+   
+    def attempt_waitlist(): # Attempts to seat groups from the waitlist
+        remaining_waitlist = []
+        for name in waitlist:
+            size = group_sizes[name]
+            spot = best_spot(chart_as_strings(), size)
+            if spot is None:
+                remaining_waitlist.append(name)
+            else:
+                seat_group(name, size, spot) # seats the group from the waitlist if spot is available
+        return remaining_waitlist
+    
+    for event in events: # each booking or cancellation event
+        action = event[0]
+        if action == "book":
+            name = event[1]
+            size = event[2]
+            group_sizes[name] = size
+            spot = best_spot(chart_as_strings(), size)
+            if spot is None:
+                waitlist.append(name)
+            else:
+                seat_group(name, size, spot)
+        elif action == "cancel":
+            name = event[1]
+            if name in seated:
+                row_number, first_seat = seated[name]
+                size = group_sizes[name]
+                row = current_chart[row_number - 1]
+                for seat_number in range(first_seat, first_seat + size):
+                    row[seat_number - 1] = "O" # marks cancelled seats as open
+                del seated[name] # removes the group's record
+            elif name in waitlist:
+                waitlist.remove(name)
+            waitlist = attempt_waitlist()
+    return (chart_as_strings(), seated, waitlist)
 
 
 # -------- Level 5 --------
 # One spot per show for a group that stays all night, with the fewest moves.
 def marathon_plan(shows, size):
-    #To-Do
+    
+    def valid_spots(chart): #finds valid spots for every show
+        spots = []
+        for spot in all_spots(chart, size):
+            row_number = spot[0][0]
+            first_seat = spot[0][1]
+            last_seat = spot[-1][1]
+            row = chart[row_number - 1]
+            has_space_before = first_seat == 1 or row[first_seat - 2] == "O"
+            has_space_after = last_seat == len(row) or row[last_seat] == "O"
+            if has_space_before and has_space_after:
+                spots.append((row_number, first_seat))
+        return spots
+    
+    #To-do - find best spot for the group across all shows
 
 
 if __name__ == "__main__":
