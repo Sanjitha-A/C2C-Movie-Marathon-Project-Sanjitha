@@ -17,7 +17,7 @@ def open_seats(chart):
     return seats
 
 
-# -------- Level 2 -------- #To-do 
+# -------- Level 2 --------
 # Every way to seat `size` people side by side in one row.
 # Each way is a list of (row, seat).
 def all_spots(chart, size):
@@ -31,25 +31,56 @@ def all_spots(chart, size):
                 if row[seat_number] != "O": #checks if seats are not open
                     group_is_open = False
                     break
+            if group_is_open: #if they are open
+                spot = []
+                for seat_number in range(first_seat, first_seat + size): #adds each seat to the spot
+                    spot.append((row_number, seat_number + 1))
+                spots.append(spot) #save the spot
+    return spots
+
 
 # -------- Level 3 --------
 # The (row, seat) of the leftmost seat of the best spot, or None.
 # The README has the space rule, the distance rule and the tie rules.
 def best_spot(chart, size):
-    #To-do 
+    possible_spots = all_spots(chart, size) #from Level 2
+    best_spot = None
+    best_distance = None
+    middle_row = (len(chart) + 1) / 2
+    for spot in possible_spots: #go through each possible spot
+        row_number = spot[0][0]
+        first_seat = spot[0][1]
+        last_seat = spot[-1][1]
+        row = chart[row_number - 1]
+        has_space_before = first_seat == 1 or row[first_seat - 2] == "O"
+        has_space_after = last_seat == len(row) or row[last_seat] == "O"
+        if not has_space_before or not has_space_after: #checks each spot for space before and after
+            continue
+        middle_seat = (len(row) + 1) / 2
+        group_middle = (first_seat + last_seat) / 2
+        distance = abs(row_number - middle_row) + abs(group_middle - middle_seat) #calculates distance
+        if (best_distance is None) or (distance < best_distance): #check if this spot is better than the current best
+            best_spot = (row_number, first_seat)
+            best_distance = distance
+        elif distance == best_distance: #if the distance is the same as the best, tie break by row and seat number
+            best_row = best_spot[0]
+            best_first_seat = best_spot[1]
+            if row_number > best_row or (row_number == best_row and first_seat < best_first_seat): 
+                best_spot = (row_number, first_seat)
+    return best_spot
 
 
 # -------- Level 4 --------
 # Run a night of bookings and cancellations.
 # Returns (final_chart, seated, waitlist).
 def run_night(chart, events):
-    #To-do 
+    #To-Do
 
 
 # -------- Level 5 --------
 # One spot per show for a group that stays all night, with the fewest moves.
 def marathon_plan(shows, size):
-    #To-do 
+    #To-Do
 
 
 if __name__ == "__main__":
